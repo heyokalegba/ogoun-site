@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="ogoun — evolving harnesses with evidence-first flow.">
+  <title>ogoun</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23050505'/%3E%3Ccircle cx='8' cy='8' r='3.5' fill='none' stroke='%23ffffff' stroke-width='1.2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500&display=swap">
+  <style>
+    :root {
+      --bg: #050506;
+      --ink: #f5f5f3;
+      --ink-soft: rgba(245, 245, 243, 0.76);
+      --ink-dim: rgba(245, 245, 243, 0.48);
+      --line: rgba(245, 245, 243, 0.22);
+      --line-strong: rgba(245, 245, 243, 0.52);
+      --font-display: "Space Grotesk", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "Andale Mono", "Menlo", "Consolas", ui-monospace, monospace;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-display);
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      overflow-x: hidden;
+    }
+
+    /* Fixed full-bleed cinema stage */
+    .stage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-color: #030304;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .reel-layer {
+      position: absolute;
+      inset: -3%;
+      width: 106%;
+      height: 106%;
+      opacity: 0;
+      will-change: opacity, transform;
+      transform: scale(1.02);
+    }
+
+    .reel-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: contrast(1.06) saturate(0.92) brightness(0.84);
+      transition: opacity 420ms ease;
+    }
+
+    .reel-video--alt {
+      opacity: 0;
+    }
+
+    /* Unified cinema color grade & vignette for guaranteed contrast */
+    .film-scrim {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 85% 75% at 50% 52%, rgba(4, 5, 7, 0.14) 0%, rgba(4, 5, 7, 0.62) 100%),
+        linear-gradient(180deg, rgba(4, 5, 7, 0.56) 0%, rgba(4, 5, 7, 0.16) 24%, rgba(4, 5, 7, 0.24) 62%, rgba(4, 5, 7, 0.72) 100%);
+    }
+
+    /* Ultra-subtle monochrome film grain */
+    .film-grain {
+      position: absolute;
+      inset: 0;
+      opacity: 0.045;
+      mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 180px 180px;
+    }
+
+    /* Fixed Minimal Movie Header */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(1.25rem, 3vw, 2.2rem) clamp(1.35rem, 4vw, 3rem);
+      pointer-events: none;
+    }
+
+    .topbar a {
+      pointer-events: auto;
+      color: var(--ink);
+      text-decoration: none;
+      font-family: var(--font-display);
+      font-size: clamp(0.95rem, 1.3vw, 1.06rem);
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      text-transform: lowercase;
+      opacity: 0.92;
+      transition: opacity 220ms ease;
+    }
+
+    .topbar a:hover,
+    .topbar a:focus-visible {
+      opacity: 1;
+    }
+
+    .topbar .brand {
+      font-weight: 500;
+      letter-spacing: -0.025em;
+    }
+
+    .topbar .contact-nav {
+      position: relative;
+      padding-bottom: 2px;
+    }
+
+    .topbar .contact-nav::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1px;
+      background: var(--line-strong);
+      transform: scaleX(0.35);
+      transform-origin: right;
+      transition: transform 240ms ease, background-color 240ms ease;
+    }
+
+    .topbar .contact-nav:hover::after,
+    .topbar .contact-nav:focus-visible::after {
+      transform: scaleX(1);
+      background: var(--ink);
+    }
+
+    .topbar a:focus-visible,
+    .statement-trigger:focus-visible,
+    .rail-btn:focus-visible,
+    .reel-btn:focus-visible,
+    .end-mail:focus-visible {
+      outline: 1px solid var(--ink);
+      outline-offset: 5px;
+    }
+
+    /* Right-edge minimal film chapter rail */
+    .rail-nav {
+      position: fixed;
+      right: clamp(1rem, 2.8vw, 2.4rem);
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      align-items: flex-end;
+    }
+
+    .rail-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      padding: 6px 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      color: var(--ink-dim);
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.12em;
+      transition: color 220ms ease;
+    }
+
+    .rail-label {
+      opacity: 0;
+      transform: translateX(4px);
+      transition: opacity 220ms ease, transform 220ms ease;
+      text-transform: lowercase;
+      white-space: nowrap;
+    }
+
+    .rail-tick {
+      display: block;
+      width: 14px;
+      height: 1px;
+      background-color: rgba(245, 245, 243, 0.34);
+      transition: width 280ms ease, background-color 280ms ease;
+    }
+
+    .rail-btn:hover .rail-label,
+    .rail-btn:focus-visible .rail-label,
+    .rail-btn[aria-current="true"] .rail-label {
+      opacity: 0.85;
+      transform: translateX(0);
+    }
+
+    .rail-btn[aria-current="true"] {
+      color: var(--ink);
+    }
+
+    .rail-btn[aria-current="true"] .rail-tick {
+      width: 28px;
+      background-color: var(--ink);
+    }
+
+    /* Bottom-left whisper scroll hint */
+    .scroll-cue {
+      position: fixed;
+      left: clamp(1.35rem, 4vw, 3rem);
+      bottom: clamp(1.25rem, 3vw, 2rem);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.16em;
+      text-transform: lowercase;
+      color: var(--ink-dim);
+      pointer-events: none;
+      transition: opacity 420ms ease;
+    }
+
+    .scroll-cue.is-hidden {
+      opacity: 0;
+    }
+
+    .scroll-bar {
+      width: 24px;
+      height: 1px;
+      background: var(--line-strong);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .scroll-bar::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--ink);
+      transform: translateX(-100%);
+      animation: glide 2.4s ease-in-out infinite;
+    }
+
+    @keyframes glide {
+      0% { transform: translateX(-100%); }
+      50% { transform: translateX(0%); }
+      100% { transform: translateX(100%); }
+    }
+
+    /* Bottom-right subtle backdrop audition switcher */
+    .reel-dock {
+      position: fixed;
+      right: clamp(1.35rem, 4vw, 3rem);
+      bottom: clamp(1.15rem, 2.8vw, 1.9rem);
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      padding: 0.38rem 0.65rem;
+      background: rgba(6, 7, 9, 0.42);
+      border: 1px solid rgba(245, 245, 243, 0.14);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      color: var(--ink-dim);
+      opacity: 0.68;
+      transition: opacity 220ms ease, border-color 220ms ease;
+    }
+
+    .reel-dock:hover,
+    .reel-dock:focus-within {
+      opacity: 1;
+      border-color: rgba(245, 245, 243, 0.34);
+    }
+
+    .reel-caption {
+      color: var(--ink-soft);
+      text-transform: lowercase;
+      white-space: nowrap;
+      max-width: 30ch;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .reel-sep {
+      width: 1px;
+      height: 10px;
+      background: var(--line);
+    }
+
+    .reel-choices {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .reel-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-dim);
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      padding: 0.14rem 0.36rem;
+      cursor: pointer;
+      transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease;
+    }
+
+    .reel-btn:hover {
+      color: var(--ink);
+    }
+
+    .reel-btn[aria-pressed="true"] {
+      color: var(--ink);
+      border-color: var(--line-strong);
+      background: rgba(245, 245, 243, 0.12);
+    }
+
+    /* Scroll Narrative Chapters */
+    .story {
+      position: relative;
+      z-index: 10;
+    }
+
+    .chapter {
+      min-height: 132vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(5rem, 12vh, 8rem) clamp(1.5rem, 6vw, 5.5rem);
+    }
+
+    .chapter-inner {
+      width: 100%;
+      max-width: 780px;
+      transition: opacity 420ms ease, transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .chapter-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      margin-bottom: 0.95rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+      text-transform: lowercase;
+      color: var(--ink-soft);
+      text-shadow: 0 1px 12px rgba(0, 0, 0, 0.65);
+    }
+
+    .chapter-num {
+      color: var(--ink-dim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chapter-dash {
+      width: 18px;
+      height: 1px;
+      background: var(--line-strong);
+    }
+
+    .statement-trigger {
+      appearance: none;
+      border: none;
+      background: transparent;
+      padding: 0;
+      margin: 0;
+      width: 100%;
+      text-align: left;
+      color: var(--ink);
+      cursor: pointer;
+      display: block;
+      font-family: var(--font-display);
+    }
+
+    .statement-line {
+      display: block;
+      font-size: clamp(1.75rem, 4.1vw, 3.25rem);
+      font-weight: 300;
+      letter-spacing: -0.03em;
+      line-height: 1.14;
+      color: var(--ink);
+      text-shadow: 0 2px 28px rgba(0, 0, 0, 0.6);
+      text-wrap: balance;
+      transition: opacity 220ms ease, letter-spacing 320ms ease;
+    }
+
+    .statement-trigger:hover .statement-line {
+      opacity: 0.92;
+    }
+
+    .statement-cue {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      margin-top: 1.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.16em;
+      text-transform: lowercase;
+      color: var(--ink-dim);
+      transition: color 220ms ease;
+    }
+
+    .statement-trigger:hover .statement-cue,
+    .statement-trigger[aria-expanded="true"] .statement-cue {
+      color: var(--ink);
+    }
+
+    .cue-glyph {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border: 1px solid var(--line);
+      font-size: 0.78rem;
+      line-height: 1;
+      transition: border-color 220ms ease, transform 280ms ease;
+    }
+
+    .statement-trigger:hover .cue-glyph {
+      border-color: var(--line-strong);
+    }
+
+    .statement-trigger[aria-expanded="true"] .cue-glyph {
+      border-color: var(--ink);
+      transform: rotate(45deg);
+    }
+
+    /* Smooth expandable vague-technical reflection */
+    .statement-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease;
+    }
+
+    .statement-panel.is-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    .statement-panel-inner {
+      overflow: hidden;
+    }
+
+    .statement-detail {
+      margin: 1.45rem 0 0;
+      padding: 1.1rem 1.35rem;
+      max-width: 56ch;
+      border-left: 1px solid var(--line-strong);
+      background: rgba(6, 7, 9, 0.46);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-family: var(--font-display);
+      font-size: clamp(0.95rem, 1.35vw, 1.08rem);
+      font-weight: 400;
+      line-height: 1.65;
+      letter-spacing: -0.005em;
+      color: var(--ink-soft);
+    }
+
+    /* Quiet Closing Colophon */
+    .closing {
+      position: relative;
+      z-index: 10;
+      min-height: 52vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.75rem;
+      padding: 4rem 1.5rem 5.5rem;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(5, 5, 6, 0) 0%, rgba(5, 5, 6, 0.88) 45%, #050506 100%);
+    }
+
+    .end-mail {
+      color: var(--ink);
+      text-decoration: none;
+      font-family: var(--font-mono);
+      font-size: clamp(1rem, 2vw, 1.25rem);
+      letter-spacing: 0.04em;
+      padding-bottom: 0.25rem;
+      border-bottom: 1px solid var(--line-strong);
+      transition: opacity 220ms ease, border-color 220ms ease;
+    }
+
+    .end-mail:hover,
+    .end-mail:focus-visible {
+      opacity: 1;
+      border-bottom-color: var(--ink);
+    }
+
+    .site-footer {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      color: var(--ink-dim);
+      text-transform: lowercase;
+    }
+
+    @media (max-width: 760px) {
+      .rail-nav {
+        display: none;
+      }
+
+      .chapter {
+        min-height: 112vh;
+        padding: 4.5rem 1.35rem;
+      }
+
+      .reel-dock {
+        left: 1.35rem;
+        right: 1.35rem;
+        justify-content: space-between;
+      }
+
+      .scroll-cue {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      .scroll-bar::after {
+        animation: none;
+      }
+
+      .reel-layer {
+        transform: none !important;
+      }
+
+      .statement-panel,
+      .cue-glyph {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage" aria-hidden="true">
+    <div class="film-scrim"></div>
+    <div class="film-grain"></div>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="#scene-1">ogoun</a>
+    <a class="contact-nav" href="mailto:hello@ogoun.io" title="hello@ogoun.io">contact</a>
+  </header>
+
+  <nav class="rail-nav" id="rail-nav" aria-label="Chapters"></nav>
+
+  <div class="scroll-cue" id="scroll-cue" aria-hidden="true">
+    <span class="scroll-bar"></span>
+    <span>scroll</span>
+  </div>
+
+  <div class="reel-dock" id="reel-dock" role="region" aria-label="Backdrop selector">
+    <span class="reel-caption" id="reel-caption"></span>
+    <span class="reel-sep" aria-hidden="true"></span>
+    <div class="reel-choices" id="reel-choices"></div>
+  </div>
+
+  <main class="story" id="story"></main>
+
+  <section class="closing" aria-label="Contact">
+    <a class="end-mail" href="mailto:hello@ogoun.io">hello@ogoun.io</a>
+    <footer class="site-footer">ogoun · 2026</footer>
+  </section>
+
+  <script>
+    /*
+      SCENES — swap any window's default backdrop by reordering `reels`
+      or changing `defaultReel` (0, 1, 2). See BACKDROPS.md for all sources.
+    */
+    const SCENES = [
+      {
+        id: "scene-1",
+        index: "01",
+        concept: "evolution",
+        sentence: "Harnesses are not written once; they evolve under contact.",
+        detail: "We treat analysis infrastructure as a living surface rather than a fixed script. Each encounter with a target reshapes the instrumentation; forms that find purchase persist, and forms that miss are shed.",
+        defaultReel: 0,
+        reels: [
+          { src: "media/01a-tree-frog.mp4", label: "costa rica tree frog" },
+          { src: "media/01b-dart-frog.mp4", label: "rainforest dart frogs" },
+          { src: "media/01c-agile-frog.mp4", label: "wild agile frog" }
+        ]
+      },
+      {
+        id: "scene-2",
+        index: "02",
+        concept: "natural selection",
+        sentence: "Only claims that survive execution enter the lineage.",
+        detail: "Candidate hypotheses are released into isolated environments and weighed by a single indifferent judge. Speculation perishes quietly at runtime; nothing advances on confidence alone.",
+        defaultReel: 0,
+        reels: [
+          { src: "media/02a-hammerhead.mp4", label: "hammerhead hunting" },
+          { src: "media/02b-reef-shark.mp4", label: "grey reef shark" },
+          { src: "media/02c-pacific-waves.mp4", label: "pacific swells" }
+        ]
+      },
+      {
+        id: "scene-3",
+        index: "03",
+        concept: "endless flow",
+        sentence: "Pressure moves along the grain of the system, never against it.",
+        detail: "Rather than forcing rigid assumptions from outside, we let state transitions travel their natural gradients. Invariants reveal their own fault lines when motion flows unobstructed.",
+        defaultReel: 0,
+        reels: [
+          { src: "media/03a-svartifoss.mp4", label: "svartifoss basalt falls" },
+          { src: "media/03b-blackfoot-river.mp4", label: "wilderness river" },
+          { src: "media/03c-dingle-cascade.mp4", label: "stone cliff cascade" }
+        ]
+      },
+      {
+        id: "scene-4",
+        index: "04",
+        concept: "emergence",
+        sentence: "Coherent signal rises from unscripted local motion.",
+        detail: "Independent trajectories explore the state space without central choreography, guided only by environmental feedback. Complex failures surface where simple paths intersect.",
+        defaultReel: 0,
+        reels: [
+          { src: "media/04a-fish-school.mp4", label: "reef fish shoal" },
+          { src: "media/04b-starling-cloud.mp4", label: "starling murmuration" },
+          { src: "media/04c-tidal-flock.mp4", label: "coastal flock" }
+        ]
+      },
+      {
+        id: "scene-5",
+        index: "05",
+        concept: "crucible",
+        sentence: "What endures deterministic replay is structural truth.",
+        detail: "Every candidate signal is compressed until nothing speculative remains. Noise burns off under mechanical execution; what survives can be struck again and hold the exact same shape.",
+        defaultReel: 0,
+        reels: [
+          { src: "media/05a-iceland-lava.mp4", label: "geldingadalur lava flow" },
+          { src: "media/05b-volcano-caldera.mp4", label: "litli-hrútur caldera" },
+          { src: "media/05c-lava-fissure.mp4", label: "kīlauea fissures" }
+        ]
+      },
+      {
+        id: "scene-6",
+        index: "06",
+        concept: "equilibrium",
+        sentence: "The system stays poised between divergence and constraint.",
+        detail: "Exploration widens until empirical boundaries draw it back to verified ground. Through continuous tension and release, the harness adapts without drifting into noise.",
+        defaultReel: 0,
+        reels: [
+          { src: "media/06a-mountain-clouds.mp4", label: "clouds over steens" },
+          { src: "media/06b-alaska-aurora.mp4", label: "alaskan aurora" },
+          { src: "media/06c-monsoon-mist.mp4", label: "monsoon mist" }
+        ]
+      },
+      {
+        id: "scene-7",
+        index: "07",
+        concept: "stillness",
+        sentence: "When the machinery settles, only what is real remains.",
+        detail: "Every surface artifact is distilled into replayable evidence before it ever reaches a human eye. What arrives is quiet, exact, and already proven.",
+        defaultReel: 0,
+        reels: [
+          { src: "media/07a-sea-nettle.mp4", label: "pacific sea nettle" },
+          { src: "media/07b-humpback-whale.mp4", label: "humpback whale drift" },
+          { src: "media/07c-aerial-tide.mp4", label: "aerial ocean tide" }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = "ogoun-reel-selections-v1";
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function loadSelections() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveSelections(sel) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(sel));
+      } catch {}
+    }
+
+    const selections = loadSelections();
+    const stageEl = document.getElementById("stage");
+    const scrimEl = stageEl.querySelector(".film-scrim");
+    const storyEl = document.getElementById("story");
+    const railEl = document.getElementById("rail-nav");
+    const scrollCueEl = document.getElementById("scroll-cue");
+    const reelCaptionEl = document.getElementById("reel-caption");
+    const reelChoicesEl = document.getElementById("reel-choices");
+
+    const layers = [];
+    const sections = [];
+    const railButtons = [];
+
+    function createVideo(src) {
+      const v = document.createElement("video");
+      v.className = "reel-video";
+      v.src = src;
+      v.muted = true;
+      v.loop = true;
+      v.playsInline = true;
+      v.preload = "auto";
+      v.setAttribute("muted", "");
+      v.setAttribute("playsinline", "");
+      return v;
+    }
+
+    SCENES.forEach((scene, idx) => {
+      const chosen = typeof selections[scene.id] === "number" && scene.reels[selections[scene.id]]
+        ? selections[scene.id]
+        : scene.defaultReel;
+      selections[scene.id] = chosen;
+
+      // Video layer in fixed stage
+      const layer = document.createElement("div");
+      layer.className = "reel-layer";
+      const video = createVideo(scene.reels[chosen].src);
+      layer.appendChild(video);
+      stageEl.insertBefore(layer, scrimEl);
+      layers.push({ el: layer, video, idx, activeReel: chosen, opacity: idx === 0 ? 1 : 0 });
+
+      // Chapter section
+      const section = document.createElement("section");
+      section.className = "chapter";
+      section.id = scene.id;
+      section.setAttribute("aria-label", scene.concept);
+
+      const panelId = `panel-${scene.id}`;
+      section.innerHTML = `
+        <div class="chapter-inner">
+          <div class="chapter-meta">
+            <span class="chapter-num">${scene.index}</span>
+            <span class="chapter-dash" aria-hidden="true"></span>
+            <span>${scene.concept}</span>
+          </div>
+          <button class="statement-trigger" type="button" aria-expanded="false" aria-controls="${panelId}">
+            <span class="statement-line">${scene.sentence}</span>
+            <span class="statement-cue">
+              <span class="cue-glyph" aria-hidden="true">+</span>
+              <span class="cue-text">read</span>
+            </span>
+          </button>
+          <div class="statement-panel" id="${panelId}">
+            <div class="statement-panel-inner">
+              <p class="statement-detail">${scene.detail}</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const btn = section.querySelector(".statement-trigger");
+      const panel = section.querySelector(".statement-panel");
+      const cueText = section.querySelector(".cue-text");
+
+      btn.addEventListener("click", () => {
+        const open = btn.getAttribute("aria-expanded") === "true";
+        btn.setAttribute("aria-expanded", String(!open));
+        panel.classList.toggle("is-open", !open);
+        cueText.textContent = open ? "read" : "close";
+      });
+
+      storyEl.appendChild(section);
+      sections.push(section);
+
+      // Right-edge chapter rail button
+      const rBtn = document.createElement("button");
+      rBtn.type = "button";
+      rBtn.className = "rail-btn";
+      rBtn.setAttribute("aria-label", `${scene.index} ${scene.concept}`);
+      rBtn.innerHTML = `<span class="rail-label">${scene.concept}</span><span class="rail-tick" aria-hidden="true"></span>`;
+      rBtn.addEventListener("click", () => {
+        section.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
+      });
+      railEl.appendChild(rBtn);
+      railButtons.push(rBtn);
+    });
+
+    let activeChapter = 0;
+    let smoothPos = 0;
+    let lastScrollY = window.scrollY;
+    let scrollVelocity = 0;
+
+    function swapReel(chapterIdx, reelIdx) {
+      const scene = SCENES[chapterIdx];
+      const layer = layers[chapterIdx];
+      if (!scene || !scene.reels[reelIdx] || layer.activeReel === reelIdx) return;
+
+      const nextVideo = createVideo(scene.reels[reelIdx].src);
+      nextVideo.classList.add("reel-video--alt");
+      layer.el.appendChild(nextVideo);
+
+      const finishSwap = () => {
+        nextVideo.play().catch(() => {});
+        requestAnimationFrame(() => {
+          nextVideo.classList.remove("reel-video--alt");
+        });
+        const oldVideo = layer.video;
+        layer.video = nextVideo;
+        layer.activeReel = reelIdx;
+        selections[scene.id] = reelIdx;
+        saveSelections(selections);
+        renderReelDock(activeChapter);
+        setTimeout(() => {
+          oldVideo.pause();
+          oldVideo.remove();
+        }, 460);
+      };
+
+      if (nextVideo.readyState >= 2) {
+        finishSwap();
+      } else {
+        nextVideo.addEventListener("canplay", finishSwap, { once: true });
+        nextVideo.load();
+      }
+    }
+
+    function renderReelDock(chapterIdx) {
+      const scene = SCENES[chapterIdx];
+      const layer = layers[chapterIdx];
+      if (!scene || !layer) return;
+
+      reelCaptionEl.textContent = `${scene.index} · ${scene.reels[layer.activeReel].label}`;
+      reelChoicesEl.innerHTML = "";
+      scene.reels.forEach((reel, rIdx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "reel-btn";
+        b.textContent = String(rIdx + 1).padStart(2, "0");
+        b.title = reel.label;
+        b.setAttribute("aria-pressed", String(layer.activeReel === rIdx));
+        b.addEventListener("click", () => swapReel(chapterIdx, rIdx));
+        reelChoicesEl.appendChild(b);
+      });
+    }
+
+    function computeTargetPos() {
+      const mid = window.scrollY + window.innerHeight * 0.5;
+      const centers = sections.map((s) => s.offsetTop + s.offsetHeight * 0.5);
+      if (mid <= centers[0]) return 0;
+      const last = centers.length - 1;
+      if (mid >= centers[last]) return last;
+      for (let i = 0; i < last; i++) {
+        if (mid >= centers[i] && mid <= centers[i + 1]) {
+          return i + (mid - centers[i]) / (centers[i + 1] - centers[i]);
+        }
+      }
+      return 0;
+    }
+
+    function smoothstep(t) {
+      const x = Math.max(0, Math.min(1, t));
+      return x * x * (3 - 2 * x);
+    }
+
+    function tick() {
+      const targetPos = computeTargetPos();
+      smoothPos = reducedMotion ? targetPos : smoothPos + (targetPos - smoothPos) * 0.11;
+
+      const curY = window.scrollY;
+      const dy = Math.abs(curY - lastScrollY);
+      lastScrollY = curY;
+      scrollVelocity = scrollVelocity * 0.86 + Math.min(dy, 60) * 0.14;
+
+      if (scrollCueEl) {
+        scrollCueEl.classList.toggle("is-hidden", curY > window.innerHeight * 0.14);
+      }
+
+      const nearest = Math.round(smoothPos);
+      if (nearest !== activeChapter) {
+        activeChapter = nearest;
+        railButtons.forEach((b, i) => {
+          b.setAttribute("aria-current", i === activeChapter ? "true" : "false");
+        });
+        renderReelDock(activeChapter);
+      }
+
+      const rate = reducedMotion ? 1 : Math.min(1.65, 1 + scrollVelocity * 0.015);
+
+      layers.forEach((layer, i) => {
+        const dist = Math.abs(smoothPos - i);
+        const w = smoothstep(1 - dist);
+        layer.opacity = w;
+        layer.el.style.opacity = w.toFixed(4);
+
+        if (!reducedMotion) {
+          const drift = (smoothPos - i) * 0.045;
+          const scale = 1.03 + drift;
+          layer.el.style.transform = `scale(${scale.toFixed(4)})`;
+        }
+
+        if (w > 0.015) {
+          if (layer.video.paused) {
+            layer.video.play().catch(() => {});
+          }
+          if (Math.abs(layer.video.playbackRate - rate) > 0.04) {
+            layer.video.playbackRate = rate;
+          }
+        } else if (!layer.video.paused) {
+          layer.video.pause();
+        }
+      });
+
+      requestAnimationFrame(tick);
+    }
+
+    // Keyboard shortcuts: Escape closes open notes; [ / ] cycles backdrops on active window
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        document.querySelectorAll(".statement-trigger[aria-expanded='true']").forEach((btn) => btn.click());
+      } else if (e.key === "]" || e.key === "[") {
+        const scene = SCENES[activeChapter];
+        const cur = layers[activeChapter].activeReel;
+        const next = (cur + (e.key === "]" ? 1 : -1) + scene.reels.length) % scene.reels.length;
+        swapReel(activeChapter, next);
+      }
+    });
+
+    // Initialize first frame cleanly
+    railButtons[0].setAttribute("aria-current", "true");
+    renderReelDock(0);
+    layers[0].el.style.opacity = "1";
+    layers[0].video.play().catch(() => {});
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
