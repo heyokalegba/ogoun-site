@@ -12,7 +12,7 @@
     :root {
       --bg: #050506;
       --ink: #f5f5f3;
-      --ink-soft: rgba(245, 245, 243, 0.76);
+      --ink-soft: rgba(245, 245, 243, 0.78);
       --ink-dim: rgba(245, 245, 243, 0.48);
       --line: rgba(245, 245, 243, 0.22);
       --line-strong: rgba(245, 245, 243, 0.52);
@@ -69,11 +69,6 @@
       height: 100%;
       object-fit: cover;
       filter: contrast(1.06) saturate(0.92) brightness(0.84);
-      transition: opacity 420ms ease;
-    }
-
-    .reel-video--alt {
-      opacity: 0;
     }
 
     /* Unified cinema color grade & vignette for guaranteed contrast */
@@ -159,7 +154,6 @@
     .topbar a:focus-visible,
     .statement-trigger:focus-visible,
     .rail-btn:focus-visible,
-    .reel-btn:focus-visible,
     .end-mail:focus-visible {
       outline: 1px solid var(--ink);
       outline-offset: 5px;
@@ -269,77 +263,6 @@
       0% { transform: translateX(-100%); }
       50% { transform: translateX(0%); }
       100% { transform: translateX(100%); }
-    }
-
-    /* Bottom-right subtle backdrop audition switcher */
-    .reel-dock {
-      position: fixed;
-      right: clamp(1.35rem, 4vw, 3rem);
-      bottom: clamp(1.15rem, 2.8vw, 1.9rem);
-      z-index: 25;
-      display: flex;
-      align-items: center;
-      gap: 0.7rem;
-      padding: 0.38rem 0.65rem;
-      background: rgba(6, 7, 9, 0.42);
-      border: 1px solid rgba(245, 245, 243, 0.14);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      letter-spacing: 0.08em;
-      color: var(--ink-dim);
-      opacity: 0.68;
-      transition: opacity 220ms ease, border-color 220ms ease;
-    }
-
-    .reel-dock:hover,
-    .reel-dock:focus-within {
-      opacity: 1;
-      border-color: rgba(245, 245, 243, 0.34);
-    }
-
-    .reel-caption {
-      color: var(--ink-soft);
-      text-transform: lowercase;
-      white-space: nowrap;
-      max-width: 30ch;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .reel-sep {
-      width: 1px;
-      height: 10px;
-      background: var(--line);
-    }
-
-    .reel-choices {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.25rem;
-    }
-
-    .reel-btn {
-      appearance: none;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--ink-dim);
-      font-family: var(--font-mono);
-      font-size: 0.66rem;
-      padding: 0.14rem 0.36rem;
-      cursor: pointer;
-      transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease;
-    }
-
-    .reel-btn:hover {
-      color: var(--ink);
-    }
-
-    .reel-btn[aria-pressed="true"] {
-      color: var(--ink);
-      border-color: var(--line-strong);
-      background: rgba(245, 245, 243, 0.12);
     }
 
     /* Scroll Narrative Chapters */
@@ -477,7 +400,7 @@
       padding: 1.1rem 1.35rem;
       max-width: 56ch;
       border-left: 1px solid var(--line-strong);
-      background: rgba(6, 7, 9, 0.46);
+      background: rgba(6, 7, 9, 0.48);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       font-family: var(--font-display);
@@ -538,12 +461,6 @@
         padding: 4.5rem 1.35rem;
       }
 
-      .reel-dock {
-        left: 1.35rem;
-        right: 1.35rem;
-        justify-content: space-between;
-      }
-
       .scroll-cue {
         display: none;
       }
@@ -587,12 +504,6 @@
     <span>scroll</span>
   </div>
 
-  <div class="reel-dock" id="reel-dock" role="region" aria-label="Backdrop selector">
-    <span class="reel-caption" id="reel-caption"></span>
-    <span class="reel-sep" aria-hidden="true"></span>
-    <div class="reel-choices" id="reel-choices"></div>
-  </div>
-
   <main class="story" id="story"></main>
 
   <section class="closing" aria-label="Contact">
@@ -601,10 +512,6 @@
   </section>
 
   <script>
-    /*
-      SCENES — swap any window's default backdrop by reordering `reels`
-      or changing `defaultReel` (0, 1, 2). See BACKDROPS.md for all sources.
-    */
     const SCENES = [
       {
         id: "scene-1",
@@ -612,12 +519,7 @@
         concept: "evolution",
         sentence: "Harnesses are not written once; they evolve under contact.",
         detail: "We treat analysis infrastructure as a living surface rather than a fixed script. Each encounter with a target reshapes the instrumentation; forms that find purchase persist, and forms that miss are shed.",
-        defaultReel: 0,
-        reels: [
-          { src: "media/01a-tree-frog.mp4", label: "costa rica tree frog" },
-          { src: "media/01b-dart-frog.mp4", label: "rainforest dart frogs" },
-          { src: "media/01c-agile-frog.mp4", label: "wild agile frog" }
-        ]
+        src: "media/01b-dart-frog.mp4"
       },
       {
         id: "scene-2",
@@ -625,12 +527,7 @@
         concept: "natural selection",
         sentence: "Only claims that survive execution enter the lineage.",
         detail: "Candidate hypotheses are released into isolated environments and weighed by a single indifferent judge. Speculation perishes quietly at runtime; nothing advances on confidence alone.",
-        defaultReel: 0,
-        reels: [
-          { src: "media/02a-hammerhead.mp4", label: "hammerhead hunting" },
-          { src: "media/02b-reef-shark.mp4", label: "grey reef shark" },
-          { src: "media/02c-pacific-waves.mp4", label: "pacific swells" }
-        ]
+        src: "media/02b-reef-shark.mp4"
       },
       {
         id: "scene-3",
@@ -638,12 +535,7 @@
         concept: "endless flow",
         sentence: "Pressure moves along the grain of the system, never against it.",
         detail: "Rather than forcing rigid assumptions from outside, we let state transitions travel their natural gradients. Invariants reveal their own fault lines when motion flows unobstructed.",
-        defaultReel: 0,
-        reels: [
-          { src: "media/03a-svartifoss.mp4", label: "svartifoss basalt falls" },
-          { src: "media/03b-blackfoot-river.mp4", label: "wilderness river" },
-          { src: "media/03c-dingle-cascade.mp4", label: "stone cliff cascade" }
-        ]
+        src: "media/03b-blackfoot-river.mp4"
       },
       {
         id: "scene-4",
@@ -651,12 +543,7 @@
         concept: "emergence",
         sentence: "Coherent signal rises from unscripted local motion.",
         detail: "Independent trajectories explore the state space without central choreography, guided only by environmental feedback. Complex failures surface where simple paths intersect.",
-        defaultReel: 0,
-        reels: [
-          { src: "media/04a-fish-school.mp4", label: "reef fish shoal" },
-          { src: "media/04b-starling-cloud.mp4", label: "starling murmuration" },
-          { src: "media/04c-tidal-flock.mp4", label: "coastal flock" }
-        ]
+        src: "media/04b-starling-cloud.mp4"
       },
       {
         id: "scene-5",
@@ -664,12 +551,7 @@
         concept: "crucible",
         sentence: "What endures deterministic replay is structural truth.",
         detail: "Every candidate signal is compressed until nothing speculative remains. Noise burns off under mechanical execution; what survives can be struck again and hold the exact same shape.",
-        defaultReel: 0,
-        reels: [
-          { src: "media/05a-iceland-lava.mp4", label: "geldingadalur lava flow" },
-          { src: "media/05b-volcano-caldera.mp4", label: "litli-hrútur caldera" },
-          { src: "media/05c-lava-fissure.mp4", label: "kīlauea fissures" }
-        ]
+        src: "media/05b-volcano-caldera.mp4"
       },
       {
         id: "scene-6",
@@ -677,12 +559,7 @@
         concept: "equilibrium",
         sentence: "The system stays poised between divergence and constraint.",
         detail: "Exploration widens until empirical boundaries draw it back to verified ground. Through continuous tension and release, the harness adapts without drifting into noise.",
-        defaultReel: 0,
-        reels: [
-          { src: "media/06a-mountain-clouds.mp4", label: "clouds over steens" },
-          { src: "media/06b-alaska-aurora.mp4", label: "alaskan aurora" },
-          { src: "media/06c-monsoon-mist.mp4", label: "monsoon mist" }
-        ]
+        src: "media/06b-alaska-aurora.mp4"
       },
       {
         id: "scene-7",
@@ -690,74 +567,39 @@
         concept: "stillness",
         sentence: "When the machinery settles, only what is real remains.",
         detail: "Every surface artifact is distilled into replayable evidence before it ever reaches a human eye. What arrives is quiet, exact, and already proven.",
-        defaultReel: 0,
-        reels: [
-          { src: "media/07a-sea-nettle.mp4", label: "pacific sea nettle" },
-          { src: "media/07b-humpback-whale.mp4", label: "humpback whale drift" },
-          { src: "media/07c-aerial-tide.mp4", label: "aerial ocean tide" }
-        ]
+        src: "media/07a-sea-nettle.mp4"
       }
     ];
 
-    const STORAGE_KEY = "ogoun-reel-selections-v1";
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    function loadSelections() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : {};
-      } catch {
-        return {};
-      }
-    }
-
-    function saveSelections(sel) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(sel));
-      } catch {}
-    }
-
-    const selections = loadSelections();
     const stageEl = document.getElementById("stage");
     const scrimEl = stageEl.querySelector(".film-scrim");
     const storyEl = document.getElementById("story");
     const railEl = document.getElementById("rail-nav");
     const scrollCueEl = document.getElementById("scroll-cue");
-    const reelCaptionEl = document.getElementById("reel-caption");
-    const reelChoicesEl = document.getElementById("reel-choices");
 
     const layers = [];
     const sections = [];
     const railButtons = [];
 
-    function createVideo(src) {
-      const v = document.createElement("video");
-      v.className = "reel-video";
-      v.src = src;
-      v.muted = true;
-      v.loop = true;
-      v.playsInline = true;
-      v.preload = "auto";
-      v.setAttribute("muted", "");
-      v.setAttribute("playsinline", "");
-      return v;
-    }
-
     SCENES.forEach((scene, idx) => {
-      const chosen = typeof selections[scene.id] === "number" && scene.reels[selections[scene.id]]
-        ? selections[scene.id]
-        : scene.defaultReel;
-      selections[scene.id] = chosen;
-
-      // Video layer in fixed stage
       const layer = document.createElement("div");
       layer.className = "reel-layer";
-      const video = createVideo(scene.reels[chosen].src);
+
+      const video = document.createElement("video");
+      video.className = "reel-video";
+      video.src = scene.src;
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.preload = "auto";
+      video.setAttribute("muted", "");
+      video.setAttribute("playsinline", "");
+
       layer.appendChild(video);
       stageEl.insertBefore(layer, scrimEl);
-      layers.push({ el: layer, video, idx, activeReel: chosen, opacity: idx === 0 ? 1 : 0 });
+      layers.push({ el: layer, video, idx, opacity: idx === 0 ? 1 : 0 });
 
-      // Chapter section
       const section = document.createElement("section");
       section.className = "chapter";
       section.id = scene.id;
@@ -800,7 +642,6 @@
       storyEl.appendChild(section);
       sections.push(section);
 
-      // Right-edge chapter rail button
       const rBtn = document.createElement("button");
       rBtn.type = "button";
       rBtn.className = "rail-btn";
@@ -817,59 +658,6 @@
     let smoothPos = 0;
     let lastScrollY = window.scrollY;
     let scrollVelocity = 0;
-
-    function swapReel(chapterIdx, reelIdx) {
-      const scene = SCENES[chapterIdx];
-      const layer = layers[chapterIdx];
-      if (!scene || !scene.reels[reelIdx] || layer.activeReel === reelIdx) return;
-
-      const nextVideo = createVideo(scene.reels[reelIdx].src);
-      nextVideo.classList.add("reel-video--alt");
-      layer.el.appendChild(nextVideo);
-
-      const finishSwap = () => {
-        nextVideo.play().catch(() => {});
-        requestAnimationFrame(() => {
-          nextVideo.classList.remove("reel-video--alt");
-        });
-        const oldVideo = layer.video;
-        layer.video = nextVideo;
-        layer.activeReel = reelIdx;
-        selections[scene.id] = reelIdx;
-        saveSelections(selections);
-        renderReelDock(activeChapter);
-        setTimeout(() => {
-          oldVideo.pause();
-          oldVideo.remove();
-        }, 460);
-      };
-
-      if (nextVideo.readyState >= 2) {
-        finishSwap();
-      } else {
-        nextVideo.addEventListener("canplay", finishSwap, { once: true });
-        nextVideo.load();
-      }
-    }
-
-    function renderReelDock(chapterIdx) {
-      const scene = SCENES[chapterIdx];
-      const layer = layers[chapterIdx];
-      if (!scene || !layer) return;
-
-      reelCaptionEl.textContent = `${scene.index} · ${scene.reels[layer.activeReel].label}`;
-      reelChoicesEl.innerHTML = "";
-      scene.reels.forEach((reel, rIdx) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "reel-btn";
-        b.textContent = String(rIdx + 1).padStart(2, "0");
-        b.title = reel.label;
-        b.setAttribute("aria-pressed", String(layer.activeReel === rIdx));
-        b.addEventListener("click", () => swapReel(chapterIdx, rIdx));
-        reelChoicesEl.appendChild(b);
-      });
-    }
 
     function computeTargetPos() {
       const mid = window.scrollY + window.innerHeight * 0.5;
@@ -909,7 +697,6 @@
         railButtons.forEach((b, i) => {
           b.setAttribute("aria-current", i === activeChapter ? "true" : "false");
         });
-        renderReelDock(activeChapter);
       }
 
       const rate = reducedMotion ? 1 : Math.min(1.65, 1 + scrollVelocity * 0.015);
@@ -941,21 +728,13 @@
       requestAnimationFrame(tick);
     }
 
-    // Keyboard shortcuts: Escape closes open notes; [ / ] cycles backdrops on active window
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         document.querySelectorAll(".statement-trigger[aria-expanded='true']").forEach((btn) => btn.click());
-      } else if (e.key === "]" || e.key === "[") {
-        const scene = SCENES[activeChapter];
-        const cur = layers[activeChapter].activeReel;
-        const next = (cur + (e.key === "]" ? 1 : -1) + scene.reels.length) % scene.reels.length;
-        swapReel(activeChapter, next);
       }
     });
 
-    // Initialize first frame cleanly
     railButtons[0].setAttribute("aria-current", "true");
-    renderReelDock(0);
     layers[0].el.style.opacity = "1";
     layers[0].video.play().catch(() => {});
     requestAnimationFrame(tick);
